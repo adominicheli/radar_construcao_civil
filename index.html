@@ -1,0 +1,498 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg: #0a0c10;
+    --text: #e8e6e0;
+    --muted: rgba(232,230,224,0.45);
+    --accent1: #c75b3a;
+    --accent2: #4a8fd4;
+    --accent3: #3db88a;
+    --accent4: #c4933f;
+    --accent5: #8a6bbf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 10px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 0.5px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+  .title-block h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .title-block p {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* Layout principal ocupa todo espaço restante */
+  .main {
+    display: grid;
+    grid-template-columns: 185px 1fr 185px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .radar-area {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    overflow: hidden;
+  }
+  svg.radar { width: 100%; height: 100%; max-height: 100%; }
+
+  /* SIDEBAR direita */
+  .sidebar {
+    border-left: 0.5px solid rgba(255,255,255,0.07);
+    padding: 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  .cat-label {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 7px 0 2px;
+    font-family: 'Space Mono', monospace;
+  }
+  .cat-label:first-child { margin-top: 0; }
+  .node-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .node-item:hover, .node-item.active { background: rgba(255,255,255,0.06); }
+  .node-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .node-text { font-size: 10px; color: var(--text); line-height: 1.35; }
+  .node-sub { font-size: 8.5px; color: var(--muted); margin-top: 1px; line-height: 1.2; }
+
+  /* PAINEL DE DETALHES — esquerda */
+  .detail-panel {
+    border-right: 0.5px solid rgba(255,255,255,0.07);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .detail-content {
+    padding: 14px 12px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .detail-content::-webkit-scrollbar { width: 3px; }
+  .detail-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+  .detail-placeholder {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.8;
+    opacity: 0.5;
+  }
+  .detail-title { font-size: 11px; font-weight: 600; margin-bottom: 3px; line-height: 1.4; }
+  .detail-meta { font-size: 8.5px; color: var(--muted); margin-bottom: 8px; font-family: 'Space Mono', monospace; }
+  .detail-ring-badge {
+    display: inline-block;
+    font-size: 7.5px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.08em;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .detail-desc { font-size: 10px; color: rgba(232,230,224,0.68); line-height: 1.55; }
+
+  /* LEGENDA */
+  .legend {
+    padding: 7px 24px;
+    display: flex;
+    gap: 18px;
+    border-top: 0.5px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>Radar de Tendências — Construção Civil</h1>
+      <p>Materiais · Software · Revestimentos · Horizonte 2024–2040</p>
+    </div>
+    <div class="meta">
+      <div>Análise setorial</div>
+      <div>2024 → 2040</div>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- COLUNA ESQUERDA: Painel de detalhes -->
+    <div class="detail-panel">
+      <div class="detail-content" id="tooltip">
+        <p class="detail-placeholder">Clique em<br>um item<br>para ver<br>detalhes</p>
+      </div>
+    </div>
+
+    <!-- COLUNA CENTRAL: Radar SVG maior -->
+    <div class="radar-area">
+      <svg class="radar" viewBox="0 0 600 570" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#161b26"/>
+            <stop offset="100%" stop-color="#0a0c10"/>
+          </radialGradient>
+          <!-- Glow suave para emergentes -->
+          <filter id="glowSoft" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="4" result="blur1"/>
+            <feGaussianBlur stdDeviation="8" result="blur2"/>
+            <feMerge><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- Glow médio para em adoção -->
+          <filter id="glowMed" x="-120%" y="-120%" width="340%" height="340%">
+            <feGaussianBlur stdDeviation="5" result="blur1"/>
+            <feGaussianBlur stdDeviation="12" result="blur2"/>
+            <feGaussianBlur stdDeviation="20" result="blur3"/>
+            <feMerge><feMergeNode in="blur3"/><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- Glow intenso para consolidados -->
+          <filter id="glowStrong" x="-200%" y="-200%" width="500%" height="500%">
+            <feGaussianBlur stdDeviation="4"  result="blur1"/>
+            <feGaussianBlur stdDeviation="10" result="blur2"/>
+            <feGaussianBlur stdDeviation="22" result="blur3"/>
+            <feGaussianBlur stdDeviation="40" result="blur4"/>
+            <feMerge><feMergeNode in="blur4"/><feMergeNode in="blur3"/><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- Glow para labels dos anéis -->
+          <filter id="textGlow" x="-20%" y="-60%" width="140%" height="220%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- cx=300 cy=290 — centro do viewBox maior -->
+
+        <!-- Background -->
+        <circle cx="300" cy="290" r="255" fill="url(#bgGrad)"/>
+
+        <!-- Grid rings: emergente=75, em adoção=148, consolidado=225 -->
+        <circle cx="300" cy="290" r="75"  fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.8"/>
+        <circle cx="300" cy="290" r="148" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+        <circle cx="300" cy="290" r="190" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.6" stroke-dasharray="2,5"/>
+        <circle cx="300" cy="290" r="225" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.4"/>
+
+        <!-- Spoke lines (boundaries: 306°,18°,90°,162°,234°) -->
+        <!-- cx+r*cos(angle), cy+r*sin(angle), r=225 -->
+        <!-- 306° → (432.0, 108.0) | 18° → (513.9, 359.5) | 90° → (300, 515) | 162° → (86.1, 359.5) | 234° → (167.9, 108.0) -->
+        <line x1="300" y1="290" x2="432.0" y2="108.0" stroke="rgba(255,255,255,0.06)" stroke-width="0.6"/>
+        <line x1="300" y1="290" x2="513.9" y2="359.5" stroke="rgba(255,255,255,0.06)" stroke-width="0.6"/>
+        <line x1="300" y1="290" x2="300.0" y2="515.0" stroke="rgba(255,255,255,0.06)" stroke-width="0.6"/>
+        <line x1="300" y1="290" x2="86.1"  y2="359.5" stroke="rgba(255,255,255,0.06)" stroke-width="0.6"/>
+        <line x1="300" y1="290" x2="167.9" y2="108.0" stroke="rgba(255,255,255,0.06)" stroke-width="0.6"/>
+
+        <!-- Ring labels — evidentes com glow -->
+        <!-- "Emergente" movido para setor SW/IA para não colidir com nós Bio -->
+        <text x="377" y="276" fill="rgba(255,255,255,0.55)" font-size="9.5" font-family="Space Mono, monospace" font-weight="700" filter="url(#textGlow)" letter-spacing="0.05em">Emergente</text>
+        <text x="308" y="146" fill="rgba(255,255,255,0.65)" font-size="9.5" font-family="Space Mono, monospace" font-weight="700" filter="url(#textGlow)" letter-spacing="0.05em">Em adoção</text>
+        <text x="308" y="70"  fill="rgba(255,255,255,0.75)" font-size="9.5" font-family="Space Mono, monospace" font-weight="700" filter="url(#textGlow)" letter-spacing="0.05em">Consolidado</text>
+
+        <!-- Sector backgrounds (r=225) -->
+        <path d="M300,290 L432.0,108.0 A225,225 0 0,1 513.9,359.5 Z" fill="rgba(199,91,58,0.06)"/>
+        <path d="M300,290 L513.9,359.5 A225,225 0 0,1 300.0,515.0 Z" fill="rgba(74,143,212,0.06)"/>
+        <path d="M300,290 L300.0,515.0 A225,225 0 0,1 86.1,359.5 Z"  fill="rgba(61,184,138,0.06)"/>
+        <path d="M300,290 L86.1,359.5  A225,225 0 0,1 167.9,108.0 Z" fill="rgba(196,147,63,0.06)"/>
+        <path d="M300,290 L167.9,108.0 A225,225 0 0,1 432.0,108.0 Z" fill="rgba(138,107,191,0.06)"/>
+
+        <!-- Category labels -->
+        <!-- Biomateriais: center 270° → topo -->
+        <text x="300" y="34" fill="#c75b3a" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">BIOMATERIAIS</text>
+        <!-- SW/IA: center 342° → direita, 2 linhas para não cortar -->
+        <text x="556" y="332" fill="#4a8fd4" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">SOFTWARE</text>
+        <text x="556" y="344" fill="#4a8fd4" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">E IA</text>
+        <!-- Gestão: center 54° → baixo -->
+        <text x="300" y="546" fill="#3db88a" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">GESTÃO / BIM (Modelagem da Informação)</text>
+        <!-- Mat. Avançados: center 126° → esquerda, 2 linhas para não cortar -->
+        <text x="44" y="332" fill="#c4933f" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">MATERIAIS</text>
+        <text x="44" y="344" fill="#c4933f" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">AVANÇADOS</text>
+        <!-- Revestimentos: center 198° → esquerda, em 2 linhas -->
+        <text x="58" y="176" fill="#8a6bbf" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">REVESTIMENTOS</text>
+        <text x="58" y="188" fill="#8a6bbf" font-size="9.5" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="0.07em">REATIVOS</text>
+
+        <!-- ═══════════════════════════════════ -->
+        <!-- NODES  cx=300 cy=290               -->
+        <!-- rings: cons=225, adoc=148, emer=75 -->
+        <!-- ═══════════════════════════════════ -->
+
+        <!-- MATERIAIS BIO (coral) ─────────────── -->
+        <!-- [0] CLT/Bambu CONSOLIDADO -->
+        <!-- [0] CLT/Bambu CONSOLIDADO 270° r=225 → (300,65) — texto ancorado à esquerda para não sair do radar -->
+        <g class="node-dot-svg" data-id="0" style="cursor:pointer">
+          <circle cx="300" cy="65" r="14" fill="#c75b3a" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="300" cy="65" r="9"  fill="#c75b3a" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="300" cy="65" r="5"  fill="#ff9070"/>
+          <text x="296" y="54" fill="#e07050" font-size="9" font-family="DM Sans,sans-serif" font-weight="700" text-anchor="middle">CLT / Bambu (Mad. Laminada Cruzada)</text>
+        </g>
+        <!-- [1] Micélio EMERGENTE — 248° r=75 → (271.9, 220.5) — lado esquerdo do setor Bio -->
+        <g class="node-dot-svg" data-id="1" style="cursor:pointer">
+          <circle cx="271.9" cy="220.5" r="8"   fill="#c75b3a" opacity="0.15" filter="url(#glowSoft)"/>
+          <circle cx="271.9" cy="220.5" r="5.5" fill="#c75b3a" opacity="0.75" filter="url(#glowSoft)"/>
+          <circle cx="271.9" cy="220.5" r="3"   fill="#e07055"/>
+          <text x="264" y="234" fill="rgba(199,91,58,0.9)" font-size="8.5" font-family="DM Sans,sans-serif" text-anchor="middle">Compósito Micélio</text>
+        </g>
+        <!-- [2] Tijolos Plástico EMERGENTE — 290° r=75 → (325.7, 219.5) — lado direito do setor Bio -->
+        <g class="node-dot-svg" data-id="2" style="cursor:pointer">
+          <circle cx="325.7" cy="219.5" r="8"   fill="#c75b3a" opacity="0.14" filter="url(#glowSoft)"/>
+          <circle cx="325.7" cy="219.5" r="5.5" fill="#c75b3a" opacity="0.72" filter="url(#glowSoft)"/>
+          <circle cx="325.7" cy="219.5" r="3"   fill="#e07055"/>
+          <text x="334" y="233" fill="rgba(199,91,58,0.88)" font-size="8.5" font-family="DM Sans,sans-serif">Tijolos Plástico</text>
+        </g>
+
+        <!-- SOFTWARE / IA (blue) ──────────────── -->
+        <!-- [3] Gêmeo Digital CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="3" style="cursor:pointer">
+          <circle cx="510.2" cy="220.4" r="14" fill="#4a8fd4" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="510.2" cy="220.4" r="9"  fill="#4a8fd4" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="510.2" cy="220.4" r="5"  fill="#90ccff"/>
+          <text x="522" y="224" fill="#6ab0e8" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">Gêmeo Digital</text>
+        </g>
+        <!-- [4] Design Gen. IA CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="4" style="cursor:pointer">
+          <circle cx="524.5" cy="274.5" r="14" fill="#4a8fd4" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="524.5" cy="274.5" r="9"  fill="#4a8fd4" opacity="0.88" filter="url(#glowStrong)"/>
+          <circle cx="524.5" cy="274.5" r="5"  fill="#90ccff"/>
+          <text x="536" y="278" fill="#6ab0e8" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">Design Gen. IA</text>
+        </g>
+        <!-- [5] Robótica Enxame EMERGENTE -->
+        <g class="node-dot-svg" data-id="5" style="cursor:pointer">
+          <circle cx="364.9" cy="252.5" r="8"   fill="#4a8fd4" opacity="0.15" filter="url(#glowSoft)"/>
+          <circle cx="364.9" cy="252.5" r="5.5" fill="#4a8fd4" opacity="0.75" filter="url(#glowSoft)"/>
+          <circle cx="364.9" cy="252.5" r="3"   fill="#80bbee"/>
+          <text x="374" y="248" fill="rgba(74,143,212,0.92)" font-size="8.5" font-family="DM Sans,sans-serif">Robótica Enxame</text>
+        </g>
+
+        <!-- GESTÃO / BIM (green) ──────────────── -->
+        <!-- [6] BIM360 CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="6" style="cursor:pointer">
+          <circle cx="432.3" cy="472.2" r="14" fill="#3db88a" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="432.3" cy="472.2" r="9"  fill="#3db88a" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="432.3" cy="472.2" r="5"  fill="#80eec8"/>
+          <text x="444" y="470" fill="#5dd4a8" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">BIM360 / Cloud</text>
+          <text x="444" y="481" fill="#5dd4a8" font-size="7.5" font-family="DM Sans,sans-serif" opacity="0.8">(Modelagem da Informação da Construção)</text>
+        </g>
+        <!-- [7] AR em Obra EMERGENTE -->
+        <g class="node-dot-svg" data-id="7" style="cursor:pointer">
+          <circle cx="355.7" cy="340.0" r="8"   fill="#3db88a" opacity="0.15" filter="url(#glowSoft)"/>
+          <circle cx="355.7" cy="340.0" r="5.5" fill="#3db88a" opacity="0.75" filter="url(#glowSoft)"/>
+          <circle cx="355.7" cy="340.0" r="3"   fill="#70ddb0"/>
+          <text x="364" y="333" fill="rgba(61,184,138,0.92)" font-size="8.5" font-family="DM Sans,sans-serif">AR em Obra</text>
+          <text x="364" y="344" fill="rgba(61,184,138,0.7)" font-size="7.5" font-family="DM Sans,sans-serif">(Realidade Aumentada)</text>
+        </g>
+        <!-- [8] Blockchain EMERGENTE -->
+        <g class="node-dot-svg" data-id="8" style="cursor:pointer">
+          <circle cx="330.6" cy="358.6" r="8"   fill="#3db88a" opacity="0.13" filter="url(#glowSoft)"/>
+          <circle cx="330.6" cy="358.6" r="5.5" fill="#3db88a" opacity="0.70" filter="url(#glowSoft)"/>
+          <circle cx="330.6" cy="358.6" r="3"   fill="#70ddb0"/>
+          <text x="340" y="372" fill="rgba(61,184,138,0.88)" font-size="8.5" font-family="DM Sans,sans-serif">Blockchain Supply</text>
+        </g>
+
+        <!-- MAT. AVANÇADOS (amber) ─────────────── -->
+        <!-- [9] CFRP/Nano CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="9" style="cursor:pointer">
+          <circle cx="167.7" cy="472.2" r="14" fill="#c4933f" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="167.7" cy="472.2" r="9"  fill="#c4933f" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="167.7" cy="472.2" r="5"  fill="#ffc86a"/>
+          <text x="88" y="470" fill="#e0aa55" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">CFRP / Nano</text>
+          <text x="88" y="481" fill="#e0aa55" font-size="7.5" font-family="DM Sans,sans-serif" opacity="0.8">(Fibra de Carbono / Nano-compósito)</text>
+        </g>
+        <!-- [10] Concreto Autocura EM ADOÇÃO -->
+        <g class="node-dot-svg" data-id="10" style="cursor:pointer">
+          <circle cx="235.0" cy="423.0" r="11"  fill="#c4933f" opacity="0.16" filter="url(#glowMed)"/>
+          <circle cx="235.0" cy="423.0" r="7"   fill="#c4933f" opacity="0.85" filter="url(#glowMed)"/>
+          <circle cx="235.0" cy="423.0" r="4"   fill="#e8b060"/>
+          <text x="148" y="426" fill="#d4a045" font-size="8.5" font-family="DM Sans,sans-serif" font-weight="600">Concreto Autocura</text>
+        </g>
+        <!-- [11] UHPC CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="11" style="cursor:pointer">
+          <circle cx="127.7" cy="434.9" r="14" fill="#c4933f" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="127.7" cy="434.9" r="9"  fill="#c4933f" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="127.7" cy="434.9" r="5"  fill="#ffc86a"/>
+          <text x="44" y="433" fill="#e0aa55" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">UHPC</text>
+          <text x="44" y="444" fill="#e0aa55" font-size="7.5" font-family="DM Sans,sans-serif" opacity="0.8">(Concreto Ultra-Alta Performance)</text>
+        </g>
+        <!-- [12] Aerogel EMERGENTE -->
+        <g class="node-dot-svg" data-id="12" style="cursor:pointer">
+          <circle cx="256.0" cy="350.5" r="8"   fill="#c4933f" opacity="0.14" filter="url(#glowSoft)"/>
+          <circle cx="256.0" cy="350.5" r="5.5" fill="#c4933f" opacity="0.72" filter="url(#glowSoft)"/>
+          <circle cx="256.0" cy="350.5" r="3"   fill="#e0aa55"/>
+          <text x="177" y="354" fill="rgba(196,147,63,0.9)" font-size="8.5" font-family="DM Sans,sans-serif">Aerogel Isolante</text>
+        </g>
+
+        <!-- REVESTIMENTOS (purple) ────────────── -->
+        <!-- [13] Autorreparadores CONSOLIDADO -->
+        <g class="node-dot-svg" data-id="13" style="cursor:pointer">
+          <circle cx="86.0" cy="219.8" r="14" fill="#8a6bbf" opacity="0.18" filter="url(#glowStrong)"/>
+          <circle cx="86.0" cy="219.8" r="9"  fill="#8a6bbf" opacity="0.9"  filter="url(#glowStrong)"/>
+          <circle cx="86.0" cy="219.8" r="5"  fill="#c0a0ff"/>
+          <text x="4"  y="223" fill="#a888d8" font-size="9" font-family="DM Sans,sans-serif" font-weight="700">Autorreparadores</text>
+        </g>
+        <!-- [14] Hidrófobos EM ADOÇÃO -->
+        <g class="node-dot-svg" data-id="14" style="cursor:pointer">
+          <circle cx="153.5" cy="269.3" r="11"  fill="#8a6bbf" opacity="0.16" filter="url(#glowMed)"/>
+          <circle cx="153.5" cy="269.3" r="7"   fill="#8a6bbf" opacity="0.85" filter="url(#glowMed)"/>
+          <circle cx="153.5" cy="269.3" r="4"   fill="#b090e0"/>
+          <text x="58"  y="272" fill="#9a80cf" font-size="8.5" font-family="DM Sans,sans-serif" font-weight="600">Hidrófobos (Lotus)</text>
+        </g>
+        <!-- [15] Termocrômicos EMERGENTE -->
+        <g class="node-dot-svg" data-id="15" style="cursor:pointer">
+          <circle cx="235.0" cy="327.5" r="8"   fill="#8a6bbf" opacity="0.15" filter="url(#glowSoft)"/>
+          <circle cx="235.0" cy="327.5" r="5.5" fill="#8a6bbf" opacity="0.75" filter="url(#glowSoft)"/>
+          <circle cx="235.0" cy="327.5" r="3"   fill="#b090e0"/>
+          <text x="148" y="324" fill="rgba(138,107,191,0.92)" font-size="8.5" font-family="DM Sans,sans-serif">Termocrômicos</text>
+        </g>
+        <!-- [16] Grafeno EMERGENTE -->
+        <g class="node-dot-svg" data-id="16" style="cursor:pointer">
+          <circle cx="225.7" cy="279.6" r="8"   fill="#8a6bbf" opacity="0.13" filter="url(#glowSoft)"/>
+          <circle cx="225.7" cy="279.6" r="5.5" fill="#8a6bbf" opacity="0.70" filter="url(#glowSoft)"/>
+          <circle cx="225.7" cy="279.6" r="3"   fill="#b090e0"/>
+          <text x="152" y="295" fill="rgba(138,107,191,0.86)" font-size="8.5" font-family="DM Sans,sans-serif">Grafeno</text>
+        </g>
+
+        <!-- Center label -->
+        <text x="300" y="282" fill="rgba(255,255,255,0.9)" font-size="10" font-family="Space Mono,monospace" text-anchor="middle" font-weight="700" letter-spacing="0.06em">CONSTRUÇÃO</text>
+        <text x="300" y="296" fill="rgba(255,255,255,0.9)" font-size="10" font-family="Space Mono,monospace" text-anchor="middle" font-weight="700" letter-spacing="0.06em">CIVIL</text>
+        <text x="300" y="310" fill="rgba(255,255,255,0.35)" font-size="8" font-family="Space Mono,monospace" text-anchor="middle" letter-spacing="0.04em">2024–2040</text>
+      </svg>
+    </div>
+
+    <!-- COLUNA DIREITA: Lista de itens -->
+    <div class="sidebar" id="sidebar">
+      <div class="cat-label">Biomateriais</div>
+      <div class="node-item" data-id="0" onclick="selectNode(0)"><span class="node-dot" style="background:#c75b3a"></span><div class="node-text">CLT / Bambu<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="1" onclick="selectNode(1)"><span class="node-dot" style="background:#c75b3a;opacity:.52"></span><div class="node-text">Compósito de Micélio<div class="node-sub">Emergente</div></div></div>
+      <div class="node-item" data-id="2" onclick="selectNode(2)"><span class="node-dot" style="background:#c75b3a;opacity:.45"></span><div class="node-text">Tijolos Plástico Rec.<div class="node-sub">Emergente</div></div></div>
+      <div class="cat-label">Software / IA</div>
+      <div class="node-item" data-id="3" onclick="selectNode(3)"><span class="node-dot" style="background:#4a8fd4"></span><div class="node-text">Gêmeo Digital<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="4" onclick="selectNode(4)"><span class="node-dot" style="background:#4a8fd4"></span><div class="node-text">Design Generativo IA<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="5" onclick="selectNode(5)"><span class="node-dot" style="background:#4a8fd4;opacity:.45"></span><div class="node-text">Robótica em Enxame<div class="node-sub">Emergente</div></div></div>
+      <div class="cat-label">Gestão / BIM</div>
+      <div class="node-item" data-id="6" onclick="selectNode(6)"><span class="node-dot" style="background:#3db88a"></span><div class="node-text">BIM360 / Cloud<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="7" onclick="selectNode(7)"><span class="node-dot" style="background:#3db88a;opacity:.45"></span><div class="node-text">AR em Obra<div class="node-sub">Emergente</div></div></div>
+      <div class="node-item" data-id="8" onclick="selectNode(8)"><span class="node-dot" style="background:#3db88a;opacity:.4"></span><div class="node-text">Blockchain Supply<div class="node-sub">Emergente</div></div></div>
+      <div class="cat-label">Mat. Avançados</div>
+      <div class="node-item" data-id="9" onclick="selectNode(9)"><span class="node-dot" style="background:#c4933f"></span><div class="node-text">CFRP / Nano<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="10" onclick="selectNode(10)"><span class="node-dot" style="background:#c4933f;opacity:.7"></span><div class="node-text">Concreto Autocura<div class="node-sub">Em adoção</div></div></div>
+      <div class="node-item" data-id="11" onclick="selectNode(11)"><span class="node-dot" style="background:#c4933f"></span><div class="node-text">UHPC<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="12" onclick="selectNode(12)"><span class="node-dot" style="background:#c4933f;opacity:.45"></span><div class="node-text">Aerogel Isolante<div class="node-sub">Emergente</div></div></div>
+      <div class="cat-label">Revestimentos Reativos</div>
+      <div class="node-item" data-id="13" onclick="selectNode(13)"><span class="node-dot" style="background:#8a6bbf"></span><div class="node-text">Autorreparadores<div class="node-sub">Consolidado</div></div></div>
+      <div class="node-item" data-id="14" onclick="selectNode(14)"><span class="node-dot" style="background:#8a6bbf;opacity:.7"></span><div class="node-text">Hidrófobos (Lotus)<div class="node-sub">Em adoção</div></div></div>
+      <div class="node-item" data-id="15" onclick="selectNode(15)"><span class="node-dot" style="background:#8a6bbf;opacity:.5"></span><div class="node-text">Termocrômicos<div class="node-sub">Emergente</div></div></div>
+      <div class="node-item" data-id="16" onclick="selectNode(16)"><span class="node-dot" style="background:#8a6bbf;opacity:.42"></span><div class="node-text">Grafeno<div class="node-sub">Emergente</div></div></div>
+    </div>
+
+  </div><!-- /.main -->
+
+  <div class="legend">
+    <div class="legend-item">
+      <div style="width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 6px 3px rgba(255,255,255,0.5),0 0 18px 6px rgba(255,255,255,0.2)"></div>
+      Consolidado
+    </div>
+    <div class="legend-item">
+      <div style="width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.85);box-shadow:0 0 5px 2px rgba(255,255,255,0.35),0 0 12px 4px rgba(255,255,255,0.15)"></div>
+      Em adoção
+    </div>
+    <div class="legend-item">
+      <div style="width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.6);box-shadow:0 0 4px 2px rgba(255,255,255,0.2)"></div>
+      Emergente
+    </div>
+    <div class="legend-item" style="margin-left:auto;font-size:8.5px;opacity:.38;">Tamanho + brilho = maturidade</div>
+  </div>
+</div>
+
+<script>
+const data = [
+  { name:"CLT / Bambu estrutural",             cat:"Biomateriais",         ring:"Consolidado", color:"#c75b3a", desc:"Madeira laminada cruzada e bambu engenheirado como alternativa estrutural com menor pegada de carbono. Adoção crescente em edifícios de múltiplos andares com normas e fornecedores estabelecidos." },
+  { name:"Compósito de Micélio",                cat:"Biomateriais",         ring:"Emergente",   color:"#c75b3a", desc:"Material à base de fungos com potencial para isolamento e vedação. Sem escala industrial nem normas técnicas para uso estrutural na construção civil. Produção ainda artesanal ou piloto." },
+  { name:"Tijolos Plástico Reciclado",          cat:"Biomateriais",         ring:"Emergente",   color:"#c75b3a", desc:"Tijolos moldados a partir de resíduos plásticos. Alta durabilidade potencial, mas sem normatização estrutural consolidada, baixa escala industrial e resistência do mercado formal." },
+  { name:"Gêmeo Digital",                       cat:"Software / IA",         ring:"Consolidado", color:"#4a8fd4", desc:"Réplicas digitais de edificações sincronizadas com sensores IoT em tempo real. Rastreiam desempenho de materiais, energia e saúde estrutural. Plataformas maduras e amplamente adotadas." },
+  { name:"Design Generativo IA",                cat:"Software / IA",         ring:"Consolidado", color:"#4a8fd4", desc:"Ferramentas como Autodesk Generative Design, Spacemaker e TestFit já são amplamente usadas em escritórios de arquitetura e engenharia. Promovido para Consolidado pela maturidade comercial." },
+  { name:"Robótica em Enxame",                  cat:"Software / IA",         ring:"Emergente",   color:"#4a8fd4", desc:"Enxames de robôs autônomos em canteiro com inteligência coletiva para funções dinâmicas — impressão 3D, alvenaria e montagem. Ainda majoritariamente em pesquisa acadêmica." },
+  { name:"BIM360 / Cloud Management",           cat:"Gestão / BIM",          ring:"Consolidado", color:"#3db88a", desc:"Plataformas como Procore, PlanGrid e BIM360 integram cronogramas, plantas, suprimentos e qualidade em nuvem. Uso amplamente difundido no mercado global de construção." },
+  { name:"Realidade Aumentada em Obra",         cat:"Gestão / BIM",          ring:"Emergente",   color:"#3db88a", desc:"Headsets AR sobrepõem plantas 3D em campo. Rebaixado para Emergente: custo alto, fragilidade em canteiro e baixa adoção real — especialmente no Brasil, onde uso sistemático é exceção." },
+  { name:"Blockchain na Cadeia de Suprimentos", cat:"Gestão / BIM",          ring:"Emergente",   color:"#3db88a", desc:"Smart contracts rastreiam procedência e certificação de materiais. Maduro em outras indústrias mas na construção civil enfrenta fragmentação da cadeia e baixa digitalização." },
+  { name:"CFRP / Nano-compósitos",              cat:"Materiais Avançados",   ring:"Consolidado", color:"#c4933f", desc:"Polímero reforçado com fibra de carbono em retrofit de pontes, reforços sísmicos e construções de alto padrão. Alta relação resistência/peso com aplicação consolidada na engenharia." },
+  { name:"Concreto Autocurativo",               cat:"Materiais Avançados",   ring:"Em adoção",   color:"#c4933f", desc:"Concreto com bactérias embutidas ou microcápsulas que preenchem fissuras automaticamente, aumentando vida útil de infraestruturas e reduzindo custos de manutenção." },
+  { name:"UHPC — Concreto Ultra-performance",   cat:"Materiais Avançados",   ring:"Consolidado", color:"#c4933f", desc:"Promovido para Consolidado: 20+ anos de uso em pontes e infraestrutura. Normas técnicas estabelecidas (AFGC, fib Model Code) e fornecedores globais como Ductal (Lafarge) e BASF." },
+  { name:"Aerogel Isolante",                    cat:"Materiais Avançados",   ring:"Emergente",   color:"#c4933f", desc:"Isolamento térmico extraordinário em espessuras finas, mas custo ainda proibitivo para edificações convencionais. Aplicado principalmente em óleo & gás e aeroespacial." },
+  { name:"Revestimentos Autorreparadores",      cat:"Revestimentos Reativos", ring:"Consolidado", color:"#8a6bbf", desc:"Químicas supramoleculares e microcápsulas restauram microtrincas mantendo integridade superficial. Usados em defesa, aeroespacial e bens de luxo com fornecedores estabelecidos." },
+  { name:"Revestimentos Hidrófobos (Lotus)",    cat:"Revestimentos Reativos", ring:"Em adoção",   color:"#8a6bbf", desc:"Aplicados em edificações para propriedades anti-incrustantes e autolimpantes. Reduzem manutenção de fachadas e já são especificados em projetos de arquitetura contemporânea." },
+  { name:"Revestimentos Termocrômicos",         cat:"Revestimentos Reativos", ring:"Emergente",   color:"#8a6bbf", desc:"Superfícies que mudam propriedades ópticas com a temperatura. Em fachadas de edificações ainda é pesquisa e protótipos — durabilidade, custo e ausência de normas são barreiras reais." },
+  { name:"Revestimentos de Grafeno",            cat:"Revestimentos Reativos", ring:"Emergente",   color:"#8a6bbf", desc:"Ultra-finos, flexíveis e condutivos. Custo de produção em escala ainda inviável para construção civil. É o item mais Emergente do radar — majoritariamente pesquisa acadêmica." }
+];
+
+function selectNode(id) {
+  document.querySelectorAll('.node-item').forEach(el => el.classList.remove('active'));
+  const item = document.querySelector(`.node-item[data-id='${id}']`);
+  if (item) item.classList.add('active');
+  const d = data[id];
+  const badgeBg = d.color + '22';
+  document.getElementById('tooltip').innerHTML = `
+    <div class="detail-title" style="color:${d.color}">${d.name}</div>
+    <div class="detail-meta">${d.cat}</div>
+    <span class="detail-ring-badge" style="background:${badgeBg};color:${d.color};border:0.5px solid ${d.color}44">${d.ring}</span>
+    <div class="detail-desc">${d.desc}</div>
+  `;
+}
+
+document.querySelectorAll('.node-dot-svg').forEach(el => {
+  el.addEventListener('click', () => selectNode(parseInt(el.dataset.id)));
+});
+</script>
